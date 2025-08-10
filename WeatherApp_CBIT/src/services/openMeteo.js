@@ -1,0 +1,54 @@
+export function describeWmoCode(code) {
+  const c = Number(code);
+  if (c === 0) return "Sunny";
+  if ([1, 2].includes(c)) return "Partly Cloudy";
+  if ([3, 45, 48].includes(c)) return "Cloudy";
+  if (
+    (c >= 51 && c <= 67) ||
+    (c >= 61 && c <= 67) ||
+    (c >= 80 && c <= 82) ||
+    (c >= 95 && c <= 99)
+  ) return "Rainy";
+  if (c >= 71 && c <= 86) return "Cloudy";
+  return "Partly Cloudy";
+}
+
+export async function fetchOpenMeteoWeather({ latitude, longitude, locationLabel }) {
+  const params = new URLSearchParams({
+    latitude: String(latitude),
+    longitude: String(longitude),
+    current: "temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code",
+    daily: "temperature_2m_max,temperature_2m_min,weather_code",
+    timezone: "auto",
+    forecast_days: "7",
+  });
+  const url = `https://api.open-meteo.com/v1/forecast?${params.toString()}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Open-Meteo error: ${res.status}`);
+  const data = await res.json();
+
+  const now = {
+    location: locationLabel ?? `${latitude.toFixed(2)}, ${longitude.toFixed(2)}`,
+    temperature: Math.round(data.current.temperature_2m),
+    feelsLike: Math.round(data.current.apparent_temperature),
+    humidity: data.current.relative_humidity_2m,
+    windSpeed: Math.round(data.current.wind_speed_10m),
+    condition: describeWmoCode(data.current.weather_code),
+    updated: new Date().toLocaleTimeString(),
+  };
+
+  const days = (data.daily.time || []).map((iso, idx) => {
+    const dateObj = new Date(iso);
+    const dayName = idx === 0 ? "Today" : dateObj.toLocaleDateString(undefined, { weekday: "long" });
+    const dateLabel = dateObj.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    return {
+      day: dayName,
+      date: dateLabel,
+      temp: Math.round(data.daily.temperature_2m_max[idx]),
+      min: Math.round(data.daily.temperature_2m_min[idx]),
+      condition: describeWmoCode(data.daily.weather_code[idx]),
+    };
+  });
+
+  return { now, forecast: days };
+} 

@@ -1,0 +1,13 @@
+/* Additional overrides and component-level styles */
+.container { max-width: 1200px; margin: 0 auto; }
+
+.header.glass-bg { position: sticky; top: 16px; z-index: 10; }
+
+/* Optional hover effects */
+.glass-card { transition: transform .2s ease, background .2s ease; }
+.glass-card:hover { transform: translateY(-3px); background: rgba(255,255,255,0.14); }
+
+/* Reduce motion if user prefers */
+@media (prefers-reduced-motion: reduce) {
+  .forecast-list { animation: none; }
+} 
